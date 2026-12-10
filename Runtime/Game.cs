@@ -9,7 +9,7 @@ namespace PlaySuperUnity
     {
         internal async static Task<GameData> GetGameData()
         {
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             if (!string.IsNullOrEmpty(apiKey))
             {

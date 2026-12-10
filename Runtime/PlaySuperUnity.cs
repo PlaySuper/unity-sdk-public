@@ -147,7 +147,11 @@ namespace PlaySuperUnity
         /// <param name="_apiKey">Your API key</param>
         /// <param name="_isDev">Development mode</param>
         /// <param name="_enableAdvertisingId">Enable advertising ID collection. Default: FALSE for privacy compliance</param>
-        public static void Initialize(string _apiKey, bool _isDev = false, bool _enableAdvertisingId = false)
+        /// <param name="_region">
+        /// The PlaySuper region that issued the API key. Auto (the default) finds it from
+        /// the key on first launch and remembers it; pass India or US to skip the lookup.
+        /// </param>
+        public static void Initialize(string _apiKey, bool _isDev = false, bool _enableAdvertisingId = false, PlaySuperRegion _region = PlaySuperRegion.Auto)
         {
             // Clean up any existing instance first
             if (_instance != null)
@@ -163,7 +167,7 @@ namespace PlaySuperUnity
                 // Initialize core SDK first
                 string env = Environment.GetEnvironmentVariable("PROJECT_ENV") ?? "production";
                 isDev = _isDev;
-                SdkEndpoints.Initialize(env == "development" || _isDev);
+                SdkEndpoints.Initialize(env == "development" || _isDev, _apiKey, _region);
                 apiKey = _apiKey;
                 enableAdvertisingId = _enableAdvertisingId;
                 hasTrackingPermission = false; // Always start as false - game dev must explicitly enable
@@ -203,8 +207,9 @@ namespace PlaySuperUnity
                 // Remote API / store endpoints (fire-and-forget; baked URLs until it answers)
                 _ = SdkEndpoints.RefreshFromConfig(force: true);
 
-                // Pre-warm WebView engine for faster OpenStore (fire-and-forget)
-                WebView.Prewarm(isDev);
+                // Pre-warm WebView engine for faster OpenStore (fire-and-forget), once the
+                // region is known so it warms the right store.
+                _ = PrewarmWhenReady();
 
                 // Report any previous-process ANR / crash through our analytics
                 // pipeline so v4.2.0's ANR fix can be verified from our own
@@ -420,6 +425,7 @@ namespace PlaySuperUnity
             try
             {
                 var jsonPayload = $@"{{""amount"": {amount}}}";
+                await SdkEndpoints.WhenReady();
                 var url = $"{baseUrl}/coins/{coinId}/distribute";
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonPayload);
                 using (var webRequest = new UnityWebRequest(url, "POST"))
@@ -466,6 +472,7 @@ namespace PlaySuperUnity
             try
             {
                 var jsonPayload = $@"{{""amount"": {amount}}}";
+                await SdkEndpoints.WhenReady();
                 var url = $"{baseUrl}/coins/{coinId}/deduct";
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonPayload);
                 using (var webRequest = new UnityWebRequest(url, "POST"))
@@ -512,6 +519,7 @@ namespace PlaySuperUnity
             {
                 var payload = new CreatePlayerPayload { uuid = uuid };
                 var jsonPayload = JsonUtility.ToJson(payload);
+                await SdkEndpoints.WhenReady();
                 var url = $"{baseUrl}/player/create-with-uuid";
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonPayload);
                 using (var webRequest = new UnityWebRequest(url, "POST"))
@@ -565,6 +573,7 @@ namespace PlaySuperUnity
             {
                 var payload = new CreatePlayerPayload { uuid = uuid };
                 var jsonPayload = JsonUtility.ToJson(payload);
+                await SdkEndpoints.WhenReady();
                 var url = $"{baseUrl}/player/login/federatedByStudio";
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonPayload);
                 using (var webRequest = new UnityWebRequest(url, "POST"))
@@ -850,6 +859,7 @@ namespace PlaySuperUnity
             try
             {
                 byte[] bodyRaw = Encoding.UTF8.GetBytes("{}");
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = new UnityWebRequest($"{baseUrl}/player/mark-store-visited", "POST"))
                 {
                     webRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -1091,6 +1101,7 @@ namespace PlaySuperUnity
         {
             if (authToken == null)
             {
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = UnityWebRequest.Get($"{baseUrl}/coins"))
                 {
                     webRequest.SetRequestHeader("Accept", "application/json");
@@ -1137,6 +1148,7 @@ namespace PlaySuperUnity
             }
             else
             {
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = UnityWebRequest.Get($"{baseUrl}/player/funds"))
                 {
                     webRequest.SetRequestHeader("Accept", "application/json");
@@ -1202,6 +1214,7 @@ namespace PlaySuperUnity
             string coinId,
             string version = null)
         {
+            await SdkEndpoints.WhenReady();
             return await CuratedListService.GetCuratedListAsync(type, listName, coinId, apiKey, baseUrl, version);
         }
 
@@ -1330,6 +1343,7 @@ namespace PlaySuperUnity
 
                 string jsonBody = "{" + string.Join(",", jsonParts) + "}";
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = new UnityWebRequest($"{baseUrl}/player/gcommerce/profile", "PATCH"))
                 {
                     webRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -1411,6 +1425,32 @@ namespace PlaySuperUnity
         internal static string GetBaseUrl()
         {
             return baseUrl;
+        }
+
+        /// <summary>
+        /// The API base URL once the region is settled. Every request reads its base
+        /// URL through this, so none goes out before an Auto region lookup finishes.
+        /// </summary>
+        internal static async Task<string> GetBaseUrlAsync()
+        {
+            await SdkEndpoints.WhenReady();
+            return baseUrl;
+        }
+
+        /// <summary>
+        /// The PlaySuper region requests are going to: the one passed to Initialize, or
+        /// the one found from the API key. India until an Auto lookup has finished.
+        /// </summary>
+        public static PlaySuperRegion GetRegion()
+        {
+            return SdkEndpoints.Region;
+        }
+
+        private static async Task PrewarmWhenReady()
+        {
+            await SdkEndpoints.WhenReady();
+            if (_instance == null) return;
+            WebView.Prewarm(isDev);
         }
 
         public static AdvertisingIdResult GetAdvertisingId()
@@ -1771,6 +1811,7 @@ namespace PlaySuperUnity
 
             try
             {
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = UnityWebRequest.Get($"{baseUrl}/player/sdk-transactions"))
                 {
                     webRequest.SetRequestHeader("Accept", "application/json");
@@ -1882,6 +1923,7 @@ namespace PlaySuperUnity
                 CommitSdkSyncRequest requestBody = new CommitSdkSyncRequest(lastProcessedTransactionId);
                 string jsonBody = JsonUtility.ToJson(requestBody);
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = new UnityWebRequest($"{baseUrl}/player/sdk-transactions/commit", "POST"))
                 {
                     webRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -1989,6 +2031,7 @@ namespace PlaySuperUnity
                 string jsonBody = JsonUtility.ToJson(requestBody);
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
 
+                await SdkEndpoints.WhenReady();
                 using (var webRequest = new UnityWebRequest($"{baseUrl}/player/sdk-transactions/commit-by-ids", "POST"))
                 {
                     webRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
