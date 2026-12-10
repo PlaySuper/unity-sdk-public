@@ -304,7 +304,7 @@ namespace PlaySuperUnity
             string utmMedium = null,
             string utmCampaign = null)
         {
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             string authToken = PlaySuperUnitySDK.GetAuthToken();
 

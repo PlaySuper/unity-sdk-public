@@ -28,7 +28,7 @@ namespace PlaySuperUnity
 
         // SDK version — keep in sync with package.json. Attached to telemetry
         // (e.g. ps_sdk.previous_exit) so events can be sliced by SDK version.
-        internal const string SDK_VERSION = "4.8.0";
+        internal const string SDK_VERSION = "4.9.0";
 
         // Analytics API endpoints (same as playsuper-store and playsuper-api)
         internal const string PS_ANALYTICS_URL = "https://analytics.playsuper.club";
@@ -47,13 +47,19 @@ namespace PlaySuperUnity
         internal const string lastCloseTimestampName = "lastCloseTimestamp";
         internal const string lastCloseDoneName = "lastCloseDone";
 
-        internal const string devStoreUrl = "https://dev-store.playsuper.club/";
-        internal const string prodStoreUrl = "https://store.playsuper.club/";
-
-        // Baked fallbacks. The live values come from SdkEndpoints, which can
-        // override them from SDK_CONFIG_URL below.
-        internal const string devApiUrl = "https://dev.playsuper.club";
-        internal const string prodApiUrl = "https://api.playsuper.club";
+        // Baked endpoints: one API and one store per environment and region, each on
+        // a host pinned to that region. SdkEndpoints picks the pair and may override
+        // it from SDK_CONFIG_URL below. Never the shared api.playsuper.club or
+        // store.playsuper.club, which route by the player's location rather than the
+        // game's region.
+        internal const string uatApiUrlIndia = "https://uat.playsuper.club";
+        internal const string uatStoreUrlIndia = "https://uat-store.playsuper.club/";
+        internal const string uatApiUrlUs = "https://uat-us.playsuper.club";
+        internal const string uatStoreUrlUs = "https://uat-us-store.playsuper.club/";
+        internal const string prodApiUrlIndia = "https://api-india.playsuper.club";
+        internal const string prodStoreUrlIndia = "https://store-gcp-india.playsuper.club/";
+        internal const string prodApiUrlUs = "https://api-us.playsuper.club";
+        internal const string prodStoreUrlUs = "https://store-gcp-useast.playsuper.club/";
 
         // Remote endpoint config (see SdkEndpoints for the format). On Google Cloud
         // Storage rather than playsuper.club so it answers when our own domain does

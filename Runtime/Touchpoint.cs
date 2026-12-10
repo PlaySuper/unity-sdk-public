@@ -453,7 +453,7 @@ namespace PlaySuperUnity
         /// <returns>TouchpointResponse or null on error</returns>
         public static async Task<TouchpointResponse> GetTouchpointByName(string name, string coinId)
         {
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             string authToken = PlaySuperUnitySDK.GetAuthToken();
 
@@ -520,7 +520,7 @@ namespace PlaySuperUnity
         /// <returns>TouchpointResponse or null on error</returns>
         public static async Task<TouchpointResponse> GetTouchpointById(string id, string coinId)
         {
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             string authToken = PlaySuperUnitySDK.GetAuthToken();
 
@@ -586,7 +586,7 @@ namespace PlaySuperUnity
         /// <returns>TouchpointListResponse or null on error</returns>
         public static async Task<TouchpointListResponse> ListTouchpoints(string coinId)
         {
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             string authToken = PlaySuperUnitySDK.GetAuthToken();
 

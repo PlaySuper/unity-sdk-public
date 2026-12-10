@@ -11,7 +11,7 @@ namespace PlaySuperUnity
         internal static async Task<ProfileData> GetProfileData()
         {
             string token = PlaySuperUnitySDK.GetAuthToken();
-            string baseUrl = PlaySuperUnitySDK.GetBaseUrl();
+            string baseUrl = await PlaySuperUnitySDK.GetBaseUrlAsync();
             string apiKey = PlaySuperUnitySDK.GetApiKey();
             if (!string.IsNullOrEmpty(token))
             {
